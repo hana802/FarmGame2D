@@ -124,7 +124,7 @@ namespace FarmGame2D.Core
 
         private void Update()
         {
-            if (NpcInteractionOverlay.IsOpen)
+            if (NpcInteractionOverlay.IsOpen || FishingRhythmOverlay.IsPlaying)
             {
                 return;
             }

@@ -11,6 +11,7 @@ namespace FarmGame2D.Interactions
     {
         private bool fishing;
         private Vector2? harborCastTarget;
+        private GameObject currentBobber;
 
         public void ConfigureHarbor(Vector2 waterPosition)
         {
@@ -18,7 +19,9 @@ namespace FarmGame2D.Interactions
         }
         private PrototypePlayerController angler;
 
-        public override string Prompt => fishing ? "입질을 기다리는 중" : "낚싯대 던지기";
+        public override string Prompt => fishing
+            ? (FishingRhythmOverlay.IsPlaying ? "박자 맞히는 중" : "입질을 기다리는 중")
+            : "낚싯대 던지기";
 
         public override void Interact(PrototypePlayerController player)
         {
@@ -58,6 +61,7 @@ namespace FarmGame2D.Interactions
                     GameAudioController.Play(GameAudioCue.FishingCast);
                     bobber = PrototypeSpriteFactory.CreateBlock("Fishing Bobber", castTarget,
                         new Vector2(0.16f, 0.16f), new Color(0.95f, 0.35f, 0.25f));
+                    currentBobber = bobber;
                     line = bobber.AddComponent<LineRenderer>();
                     line.positionCount = 2;
                     line.startWidth = line.endWidth = 0.025f;
@@ -77,29 +81,41 @@ namespace FarmGame2D.Interactions
                 yield return null;
             }
 
-            if (bobber != null)
-            {
-                Destroy(bobber);
-            }
-
-            if (player != null)
-            {
-                player.EndMining();
-            }
-
-            angler = null;
-
             if (released && GameSession.Instance != null)
             {
-                GameAudioController.Play(GameAudioCue.FishingCatch);
-                GameSession.Instance.CatchFish(harborCastTarget.HasValue);
+                var resolved = false;
+                var caught = false;
+                GameSession.Instance.ShowMessage("입질이 왔어요! 박자를 맞혀 보세요.");
+                FishingRhythmOverlay.Play(result =>
+                {
+                    caught = result;
+                    resolved = true;
+                });
+                while (!resolved && player != null) yield return null;
+
+                if (!resolved) FishingRhythmOverlay.Cancel();
+                if (caught && GameSession.Instance != null)
+                {
+                    GameAudioController.Play(GameAudioCue.FishingCatch);
+                    GameSession.Instance.CatchFish(harborCastTarget.HasValue);
+                }
+                else
+                {
+                    GameSession.Instance?.ShowMessage("물고기가 도망쳤습니다. 다시 시도해 보세요.");
+                }
             }
 
+            if (bobber != null) Destroy(bobber);
+            currentBobber = null;
+            if (player != null) player.EndMining();
+            angler = null;
             fishing = false;
         }
 
         private void OnDestroy()
         {
+            if (fishing) FishingRhythmOverlay.Cancel();
+            if (currentBobber != null) Destroy(currentBobber);
             if (angler != null)
             {
                 angler.EndMining();
