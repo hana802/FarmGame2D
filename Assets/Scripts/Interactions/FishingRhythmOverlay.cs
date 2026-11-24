@@ -19,6 +19,7 @@ namespace FarmGame2D.Interactions
         private GUIStyle centeredStyle;
         private float startedAt;
         private int nextCue;
+        private int lastPressFrame = -1;
         private string feedback = "찌가 가운데에 오면 누르세요";
         private bool finished;
 
@@ -78,6 +79,9 @@ namespace FarmGame2D.Interactions
 
         private void Press(float elapsed)
         {
+            if (lastPressFrame == Time.frameCount) return;
+            lastPressFrame = Time.frameCount;
+
             var judgment = challenge.Press(elapsed);
             if (judgment == FishingBeatJudgment.None) return;
 
