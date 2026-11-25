@@ -12,6 +12,7 @@ namespace FarmGame2D.Player
         private const int ControlCount = (int)Control.Tool + 1;
         private readonly Rect[] regions = new Rect[ControlCount];
         private int? directionFinger;
+        private bool mouseDirectionHeld;
 #if UNITY_WEBGL && !UNITY_EDITOR
         private bool? browserHasTouch;
 
@@ -35,10 +36,19 @@ namespace FarmGame2D.Player
             if (!canPlay || !Available || !Application.isFocused)
             {
                 directionFinger = null;
+                mouseDirectionHeld = false;
                 return;
             }
 
             UpdateRegions(canUseTool);
+            if (Input.touchCount == 0)
+            {
+                directionFinger = null;
+                ReadMouse();
+                return;
+            }
+
+            mouseDirectionHeld = false;
             var directionFingerPresent = false;
             for (var i = 0; i < Input.touchCount; i++)
             {
@@ -50,9 +60,7 @@ namespace FarmGame2D.Player
                 if (touch.phase == TouchPhase.Began)
                 {
                     if (direction != Vector2.zero && !directionFinger.HasValue) directionFinger = touch.fingerId;
-                    BagPressed |= regions[(int)Control.Bag].Contains(point);
-                    InteractPressed |= regions[(int)Control.Interact].Contains(point);
-                    ToolPressed |= regions[(int)Control.Tool].Contains(point);
+                    ReadActionButtons(point);
                 }
 
                 if (touch.fingerId == directionFinger)
@@ -63,6 +71,27 @@ namespace FarmGame2D.Player
             }
 
             if (!directionFingerPresent) directionFinger = null;
+        }
+
+        private void ReadMouse()
+        {
+            var point = ToGuiPoint(Input.mousePosition);
+            var direction = DirectionAt(point);
+            if (Input.GetMouseButtonDown(0))
+            {
+                mouseDirectionHeld = direction != Vector2.zero;
+                ReadActionButtons(point);
+            }
+
+            mouseDirectionHeld &= Input.GetMouseButton(0);
+            if (mouseDirectionHeld) Movement = direction;
+        }
+
+        private void ReadActionButtons(Vector2 point)
+        {
+            BagPressed |= regions[(int)Control.Bag].Contains(point);
+            InteractPressed |= regions[(int)Control.Interact].Contains(point);
+            ToolPressed |= regions[(int)Control.Tool].Contains(point);
         }
 
         public Rect Region(Control control) => regions[(int)control];
