@@ -16,7 +16,7 @@
 
 Unity에서 `Assets/Scenes/Main.unity`를 열고 Play를 누른다.
 
-WebGL 검토용 빌드는 Unity 메뉴 `FarmGame2D > Build WebGL Site`로 생성한다. 생성 후 `Tools/WebGLServer/serve_webgl.mjs`로 `Builds/WebGL` 폴더를 제공하면 브라우저에서 확인할 수 있다.
+WebGL 검토용 빌드는 Unity 메뉴 `FarmGame2D > Build WebGL Site`로 생성한다. `Tools/WebGLServer/serve_webgl.mjs`로 `Builds/WebGL` 폴더를 제공하면 PC판은 `/`, 모바일 터치판은 `/mobile.html`로 열 수 있다. 두 페이지는 같은 `Build` 폴더를 사용한다.
 
 - `M` / `F`: 남성형·여성형 캐릭터 선택
 - `WASD` 또는 방향키: 이동

@@ -40,18 +40,26 @@ namespace FarmGame2D.Editor
                 throw new BuildFailedException($"WebGL build failed: {report.summary.result}");
             }
 
-            CustomizeIndexHtml(outputPath);
+            WritePlatformPages(outputPath);
             ShowLoadingOnLightBackground(outputPath);
             Debug.Log($"WebGL site built successfully: {outputPath}");
         }
 
-        private static void CustomizeIndexHtml(string outputPath)
+        private static void WritePlatformPages(string outputPath)
         {
+            const string platformCheck = "if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))";
+            const string htmlTag = "<html lang=\"en-us\">";
+            const string templateTitle = "<title>Unity Web Player | FarmGame2D</title>";
             var indexPath = Path.Combine(outputPath, "index.html");
             var cacheVersion = DateTime.UtcNow.ToString("yyyyMMddHHmm");
-            var html = File.ReadAllText(indexPath)
-                .Replace("<html lang=\"en-us\">", "<html lang=\"ko\">")
-                .Replace("<title>Unity Web Player | FarmGame2D</title>", "<title>FarmGame2D 프로토타입</title>")
+            var template = File.ReadAllText(indexPath);
+            if (!template.Contains(platformCheck) || !template.Contains(htmlTag) || !template.Contains(templateTitle))
+            {
+                throw new BuildFailedException("The Unity Web template no longer has the expected platform and page markers.");
+            }
+
+            var html = template
+                .Replace(platformCheck, "if (document.documentElement.dataset.farmPlatform === 'mobile')")
                 .Replace("width=\"960\" height=\"600\"", "width=\"1280\" height=\"720\"")
                 .Replace("/WebGL.loader.js", $"/WebGL.loader.js?v={cacheVersion}")
                 .Replace("/WebGL.data.gz", $"/WebGL.data.gz?v={cacheVersion}")
@@ -64,7 +72,12 @@ namespace FarmGame2D.Editor
                 .Replace(
                     "fullscreenContainer.style.width = \"960px\";\n        fullscreenContainer.style.height = \"600px\";",
                     "fullscreenContainer.style.width = \"min(1280px, calc(100vw - 32px))\";\n        fullscreenContainer.style.aspectRatio = \"16 / 9\";\n        fullscreenContainer.style.height = \"auto\";");
-            File.WriteAllText(indexPath, html);
+            File.WriteAllText(indexPath, html
+                .Replace(htmlTag, "<html lang=\"ko\" data-farm-platform=\"pc\">")
+                .Replace(templateTitle, "<title>FarmGame2D PC판</title>"));
+            File.WriteAllText(Path.Combine(outputPath, "mobile.html"), html
+                .Replace(htmlTag, "<html lang=\"ko\" data-farm-platform=\"mobile\">")
+                .Replace(templateTitle, "<title>FarmGame2D 모바일판</title>"));
         }
 
         private static void ShowLoadingOnLightBackground(string outputPath)
