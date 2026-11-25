@@ -1,3 +1,6 @@
+#if UNITY_WEBGL && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
 using UnityEngine;
 
 namespace FarmGame2D.Player
@@ -9,8 +12,17 @@ namespace FarmGame2D.Player
         private const int ControlCount = (int)Control.Tool + 1;
         private readonly Rect[] regions = new Rect[ControlCount];
         private int? directionFinger;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private bool? browserHasTouch;
 
-        public bool Available => Input.touchSupported;
+        [DllImport("__Internal")]
+        private static extern int FarmBrowserHasTouch();
+
+        public bool Available => browserHasTouch ??= FarmBrowserHasTouch() != 0;
+#else
+        public bool Available => Application.isMobilePlatform && Input.touchSupported;
+#endif
+
         public Vector2 Movement { get; private set; }
         public bool BagPressed { get; private set; }
         public bool InteractPressed { get; private set; }
