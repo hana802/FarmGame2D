@@ -173,7 +173,7 @@ namespace FarmGame2D.Interactions
         {
             var bar = new Rect(panel.x + 75f, panel.y + 170f, panel.width - 150f, 42f);
             FarmGuiSkin.DrawSolid(bar, new Color32(104, 105, 84, 255));
-            var zoneWidth = bar.width * FishingRhythmChallenge.HitWindowSeconds * 2f
+            var zoneWidth = bar.width * challenge.CurrentHitWindowSeconds * 2f
                             / FishingRhythmChallenge.BeatIntervalSeconds;
             FarmGuiSkin.DrawSolid(new Rect(bar.center.x - zoneWidth * 0.5f, bar.y, zoneWidth, bar.height),
                 new Color32(113, 169, 117, 255));

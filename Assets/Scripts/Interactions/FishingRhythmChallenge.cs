@@ -15,7 +15,8 @@ namespace FarmGame2D.Interactions
         public const int RequiredHits = 2;
         public const float FirstBeatSeconds = 1.3f;
         public const float BeatIntervalSeconds = 0.85f;
-        public const float HitWindowSeconds = 0.16f;
+
+        private static readonly float[] HitWindowSeconds = { 0.16f, 0.11f, 0.07f };
 
         private readonly FishingBeatJudgment[] judgments = new FishingBeatJudgment[BeatCount];
 
@@ -23,7 +24,9 @@ namespace FarmGame2D.Interactions
         public int Hits { get; private set; }
         public bool IsComplete => JudgedBeats >= BeatCount;
         public bool Succeeded => IsComplete && Hits >= RequiredHits;
-        public float CurrentBeatTime => BeatTime(Mathf.Min(JudgedBeats, BeatCount - 1));
+        private int CurrentBeatIndex => Mathf.Min(JudgedBeats, BeatCount - 1);
+        public float CurrentBeatTime => BeatTime(CurrentBeatIndex);
+        public float CurrentHitWindowSeconds => HitWindowSeconds[CurrentBeatIndex];
 
         public FishingBeatJudgment JudgmentAt(int index) => judgments[index];
 
@@ -33,7 +36,7 @@ namespace FarmGame2D.Interactions
         {
             if (IsComplete) return FishingBeatJudgment.None;
 
-            var hit = Mathf.Abs(elapsed - CurrentBeatTime) <= HitWindowSeconds;
+            var hit = Mathf.Abs(elapsed - CurrentBeatTime) <= CurrentHitWindowSeconds;
             judgments[JudgedBeats] = hit ? FishingBeatJudgment.Hit : FishingBeatJudgment.Miss;
             JudgedBeats++;
             if (hit) Hits++;
@@ -43,7 +46,7 @@ namespace FarmGame2D.Interactions
         public int Expire(float elapsed)
         {
             var missed = 0;
-            while (!IsComplete && elapsed > CurrentBeatTime + HitWindowSeconds)
+            while (!IsComplete && elapsed > CurrentBeatTime + CurrentHitWindowSeconds)
             {
                 judgments[JudgedBeats] = FishingBeatJudgment.Miss;
                 JudgedBeats++;

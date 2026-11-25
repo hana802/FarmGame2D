@@ -58,6 +58,17 @@ namespace FarmGame2D.Tests.Editor.Gameplay
         }
 
         [Test]
+        public void FishingRhythm_LaterBeatsRequireMorePreciseTiming()
+        {
+            var challenge = new FishingRhythmChallenge();
+
+            Assert.That(challenge.Press(FishingRhythmChallenge.BeatTime(0) + 0.13f), Is.EqualTo(FishingBeatJudgment.Hit));
+            Assert.That(challenge.Expire(FishingRhythmChallenge.BeatTime(1) + 0.13f), Is.EqualTo(1));
+            Assert.That(challenge.Press(FishingRhythmChallenge.BeatTime(2) - 0.09f), Is.EqualTo(FishingBeatJudgment.Miss));
+            Assert.That(challenge.IsComplete, Is.True);
+        }
+
+        [Test]
         public void ProceduralAudio_GeneratesAudibleNormalizedCueSamples()
         {
             foreach (GameAudioCue cue in Enum.GetValues(typeof(GameAudioCue)))
