@@ -34,6 +34,7 @@ namespace FarmGame2D.UI
         private GUIStyle toastStyle;
         private GUIStyle interactionPromptStyle;
         private GUIStyle interactionKeyStyle;
+        private GUIStyle touchControlStyle;
         private Font koreanFont;
         private FarmGuiSkin farmSkin;
         private readonly HudMessageVisibility messageVisibility = new();
@@ -87,11 +88,17 @@ namespace FarmGame2D.UI
 
                 DrawStatus(session);
                 DrawQuest(session);
+                var touchControls = player?.TouchControls;
+                var touchAvailable = touchControls?.Available == true;
                 if (!NpcInteractionOverlay.IsOpen)
                 {
-                    DrawHotbar(session);
-                    DrawDogCommand(session);
-                    DrawInteractionPrompt();
+                    if (!touchAvailable)
+                    {
+                        DrawHotbar(session);
+                        DrawDogCommand(session);
+                    }
+
+                    DrawInteractionPrompt(touchAvailable);
                 }
 
                 var modalOpen = session.PhoneOpen
@@ -158,6 +165,17 @@ namespace FarmGame2D.UI
                     chestBagScroll = chestStorageScroll = Vector2.zero;
 
                 var input = Event.current;
+                if (touchAvailable && !modalOpen && !SleepTransitionOverlay.IsPlaying
+                    && !FishingRhythmOverlay.IsPlaying && !DogBondCelebration.IsPlaying && !player.IsMining)
+                {
+                    var canUseTool = PrototypePlayerController.CanUseTouchTool(session);
+                    touchControls.UpdateRegions(canUseTool);
+                    GUI.matrix = Matrix4x4.identity;
+                    DrawTouchControls(touchControls, canUseTool);
+                    if (input.type == EventType.MouseDown && input.button == 0 && touchControls.Contains(Input.mousePosition))
+                        input.Use();
+                }
+
                 if (!modalOpen && input.type == EventType.MouseDown && input.button == 0
                     && player != null && (TryOpenClickedContainer<SellBoxInteractable>(Input.mousePosition)
                         || TryOpenClickedContainer<BedroomChestInteractable>(Input.mousePosition)
@@ -273,7 +291,32 @@ namespace FarmGame2D.UI
             farmSkin.DrawDialogue(HudLayout.CalculateDialogueLayout(), session.ActiveSpeaker, session.Message, session.ActivePortraitRow);
         }
 
-        private void DrawInteractionPrompt()
+        private void DrawTouchControls(FarmTouchControls controls, bool toolAvailable)
+        {
+            DrawTouchControl(controls.Region(FarmTouchControls.Control.Up), "▲", controls.Movement == Vector2.up);
+            DrawTouchControl(controls.Region(FarmTouchControls.Control.Left), "◀", controls.Movement == Vector2.left);
+            DrawTouchControl(controls.Region(FarmTouchControls.Control.Down), "▼", controls.Movement == Vector2.down);
+            DrawTouchControl(controls.Region(FarmTouchControls.Control.Right), "▶", controls.Movement == Vector2.right);
+            DrawTouchControl(controls.Region(FarmTouchControls.Control.Bag), "가방");
+            DrawTouchControl(controls.Region(FarmTouchControls.Control.Interact), "행동", controls.InteractPressed);
+            if (toolAvailable) DrawTouchControl(controls.Region(FarmTouchControls.Control.Tool), "도구", controls.ToolPressed);
+        }
+
+        private void DrawTouchControl(Rect rect, string label, bool pressed = false)
+        {
+            touchControlStyle ??= new GUIStyle
+            {
+                font = koreanFont,
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold
+            };
+            touchControlStyle.fontSize = Mathf.RoundToInt(rect.height * 0.4f);
+            touchControlStyle.normal.textColor = pressed ? DarkEdge : Paper;
+            farmSkin.DrawPixelPanel(rect, pressed ? Paper : Pine, DarkEdge);
+            GUI.Label(rect, label, touchControlStyle);
+        }
+
+        private void DrawInteractionPrompt(bool touchAvailable)
         {
             var prompt = player?.VisibleNearbyPrompt;
             if (string.IsNullOrEmpty(prompt))
@@ -284,7 +327,7 @@ namespace FarmGame2D.UI
             var layout = HudLayout.CalculateInteractionPromptLayout();
             var text = prompt.StartsWith("E: ") ? prompt.Substring(3) : prompt;
             farmSkin.DrawMutedPrompt(layout.Panel, layout.Keycap);
-            GUI.Label(layout.Keycap, "E", interactionKeyStyle);
+            GUI.Label(layout.Keycap, touchAvailable ? "!" : "E", interactionKeyStyle);
             GUI.Label(layout.Text, text, interactionPromptStyle);
         }
 

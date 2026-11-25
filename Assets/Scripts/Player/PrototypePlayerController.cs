@@ -11,7 +11,6 @@ namespace FarmGame2D.Player
     public sealed class PrototypePlayerController : MonoBehaviour
     {
         private readonly Collider2D[] interactionResults = new Collider2D[12];
-
         private Rigidbody2D body;
         private SpriteRenderer spriteRenderer;
         private HeldItemPresenter heldItemPresenter;
@@ -25,6 +24,7 @@ namespace FarmGame2D.Player
         public string NearbyPrompt { get; private set; }
         public string VisibleNearbyPrompt => NearbyPrompt;
         public HeldItemPresenter HeldItemPresenter => heldItemPresenter;
+        internal FarmTouchControls TouchControls { get; } = new();
 
         private void Awake()
         {
@@ -50,20 +50,25 @@ namespace FarmGame2D.Player
 
         private void Update()
         {
-            if (GameSession.Instance == null || GameSession.Instance.Data.characterChoice == CharacterChoice.None)
+            var session = GameSession.Instance;
+            if (session == null || session.Data.characterChoice == CharacterChoice.None)
             {
+                TouchControls.Read(false);
                 moveInput = Vector2.zero;
                 heldItemPresenter.Present(FarmTool.Hoe, facingRow, false, false);
                 return;
             }
 
+            var modalOpen = session.InventoryOpen || session.PhoneOpen || session.ShopOpen
+                || session.QuestBoardOpen || session.SellBoxOpen || session.TurnipMarketOpen
+                || session.BedroomChestOpen || session.OpenFacility != FarmFacility.None
+                || NpcInteractionOverlay.IsOpen || SleepTransitionOverlay.IsPlaying;
+            TouchControls.Read(!modalOpen && !IsMining && !FishingRhythmOverlay.IsPlaying && !DogBondCelebration.IsPlaying,
+                CanUseTouchTool(session));
             if (IsMining) return;
 
-            if (GameSession.Instance.InventoryOpen || GameSession.Instance.PhoneOpen || GameSession.Instance.ShopOpen
-                || GameSession.Instance.QuestBoardOpen || GameSession.Instance.SellBoxOpen
-                || GameSession.Instance.TurnipMarketOpen || GameSession.Instance.BedroomChestOpen
-                || GameSession.Instance.OpenFacility != FarmFacility.None || NpcInteractionOverlay.IsOpen
-                || SleepTransitionOverlay.IsPlaying)
+            if (TouchControls.BagPressed) session.ToggleInventory();
+            if (modalOpen || TouchControls.BagPressed)
             {
                 moveInput = Vector2.zero;
                 UpdateCharacterVisual(false);
@@ -72,21 +77,22 @@ namespace FarmGame2D.Player
                 return;
             }
 
-            moveInput = ReadMovementInput();
+            moveInput = TouchControls.Movement != Vector2.zero ? TouchControls.Movement : ReadMovementInput();
             UpdateFacingDirection();
             UpdateCharacterVisual(false);
             UpdateHeldItem();
             UpdateNearbyInteraction();
-            if (Input.GetKeyDown(KeyCode.E))
+            if (Input.GetKeyDown(KeyCode.E) || TouchControls.InteractPressed)
             {
                 InteractWithNearest();
             }
 
-            if (Input.GetKeyDown(KeyCode.Space) && GameSession.Instance.SelectedDecoration.HasValue)
+            var toolPressed = Input.GetKeyDown(KeyCode.Space) || TouchControls.ToolPressed;
+            if (toolPressed && session.SelectedDecoration.HasValue)
             {
                 FindAnyObjectByType<TownDecorationField>()?.TryPlace(GetToolTarget());
             }
-            else if (Input.GetKeyDown(KeyCode.Space) && GameSession.Instance.SelectedTool == FarmTool.Hoe)
+            else if (toolPressed && session.SelectedTool == FarmTool.Hoe)
             {
                 FindAnyObjectByType<FreeformFarmField>()?.TryTill(GetToolTarget());
             }
@@ -96,6 +102,9 @@ namespace FarmGame2D.Player
         {
             body.MovePosition(body.position + (moveInput * PlayerMotionPresentation.MoveSpeed * Time.fixedDeltaTime));
         }
+
+        internal static bool CanUseTouchTool(GameSession session) =>
+            session.SelectedDecoration.HasValue || session.SelectedTool == FarmTool.Hoe;
 
         private static Vector2 ReadMovementInput()
         {

@@ -87,7 +87,7 @@ namespace FarmGame2D.Editor
                 .Replace(
                     "#unity-loading-container { position: absolute; width: 100%; height: 100%; backdrop-filter: blur(5px); display: none; }",
                     "#unity-loading-container { position: absolute; width: 100%; height: 100%; background: rgba(213, 226, 180, 0.92); display: block; }");
-            File.WriteAllText(stylePath, style);
+            File.WriteAllText(stylePath, style + "\n.unity-mobile #unity-canvas { touch-action: none; }\n");
         }
     }
 }
