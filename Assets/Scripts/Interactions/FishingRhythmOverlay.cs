@@ -1,4 +1,5 @@
 using System;
+using FarmGame2D.Audio;
 using FarmGame2D.UI;
 using UnityEngine;
 
@@ -6,19 +7,27 @@ namespace FarmGame2D.Interactions
 {
     public sealed class FishingRhythmOverlay : MonoBehaviour
     {
+        private const float WarningLeadSeconds = 0.4f;
+        private const float CenterFlashSeconds = 0.085f;
         private static FishingRhythmOverlay instance;
 
         private readonly FishingRhythmChallenge challenge = new();
         private Action<bool> completed;
         private AudioSource audioSource;
-        private AudioClip tick;
+        private AudioClip warningCue;
+        private AudioClip centerCue;
+        private AudioClip hitCue;
         private Font font;
         private FarmGuiSkin skin;
         private GUIStyle titleStyle;
         private GUIStyle bodyStyle;
         private GUIStyle centeredStyle;
         private float startedAt;
-        private int nextCue;
+        private int warnedBeat = -1;
+        private int flashedBeat = -1;
+        private int centerFlashFrame = -1;
+        private float centerFlashUntil;
+        private float finishAt;
         private int lastPressFrame = -1;
         private string feedback = "찌가 가운데에 오면 누르세요";
         private bool finished;
@@ -49,7 +58,9 @@ namespace FarmGame2D.Interactions
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 0f;
             audioSource.volume = 0.5f;
-            tick = CreateTick();
+            warningCue = CreateCue(GameAudioCue.FishingRhythmWarning);
+            centerCue = CreateCue(GameAudioCue.FishingRhythmCenter);
+            hitCue = CreateCue(GameAudioCue.FishingRhythmHit);
         }
 
         private void Update()
@@ -57,11 +68,10 @@ namespace FarmGame2D.Interactions
             if (finished) return;
 
             var elapsed = Time.unscaledTime - startedAt;
-            while (nextCue < FishingRhythmChallenge.BeatCount
-                   && elapsed >= FishingRhythmChallenge.BeatTime(nextCue) - 0.4f)
+            if (challenge.IsComplete)
             {
-                audioSource.PlayOneShot(tick);
-                nextCue++;
+                if (elapsed >= finishAt) Finish(challenge.Succeeded);
+                return;
             }
 
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -70,24 +80,53 @@ namespace FarmGame2D.Interactions
                 return;
             }
 
+            UpdateTimingCues(elapsed);
             if (Input.GetKeyDown(KeyCode.Space)) Press(elapsed);
-            if (finished) return;
+            if (challenge.IsComplete) return;
 
             if (challenge.Expire(elapsed) > 0) feedback = "박자를 놓쳤어요";
-            if (challenge.IsComplete) Finish(challenge.Succeeded);
+            if (challenge.IsComplete) FinishAfterFeedback(elapsed);
+        }
+
+        private void UpdateTimingCues(float elapsed)
+        {
+            var beat = challenge.JudgedBeats;
+            var timeToCenter = challenge.CurrentBeatTime - elapsed;
+            if (timeToCenter <= 0f)
+            {
+                if (flashedBeat == beat || timeToCenter < -challenge.CurrentHitWindowSeconds) return;
+
+                flashedBeat = beat;
+                centerFlashFrame = Time.frameCount;
+                centerFlashUntil = elapsed + CenterFlashSeconds;
+                audioSource.PlayOneShot(centerCue);
+                return;
+            }
+
+            if (warnedBeat == beat || timeToCenter > WarningLeadSeconds) return;
+
+            warnedBeat = beat;
+            audioSource.PlayOneShot(warningCue);
         }
 
         private void Press(float elapsed)
         {
-            if (lastPressFrame == Time.frameCount) return;
+            if (challenge.IsComplete || lastPressFrame == Time.frameCount) return;
             lastPressFrame = Time.frameCount;
 
             var judgment = challenge.Press(elapsed);
             if (judgment == FishingBeatJudgment.None) return;
 
             feedback = judgment == FishingBeatJudgment.Hit ? "좋아요!" : "박자를 놓쳤어요";
-            if (judgment == FishingBeatJudgment.Hit) audioSource.PlayOneShot(tick);
-            if (challenge.IsComplete) Finish(challenge.Succeeded);
+            if (judgment == FishingBeatJudgment.Hit) audioSource.PlayOneShot(hitCue);
+            if (challenge.IsComplete)
+                FinishAfterFeedback(elapsed, judgment == FishingBeatJudgment.Hit ? hitCue.length : 0f);
+        }
+
+        private void FinishAfterFeedback(float elapsed, float audioSeconds = 0f)
+        {
+            finishAt = Mathf.Max(centerFlashUntil, elapsed + audioSeconds);
+            if (elapsed >= finishAt) Finish(challenge.Succeeded);
         }
 
         private void Finish(bool caught)
@@ -103,7 +142,9 @@ namespace FarmGame2D.Interactions
 
         private void OnDestroy()
         {
-            if (tick != null) Destroy(tick);
+            if (warningCue != null) Destroy(warningCue);
+            if (centerCue != null) Destroy(centerCue);
+            if (hitCue != null) Destroy(hitCue);
             if (finished) return;
 
             finished = true;
@@ -175,9 +216,10 @@ namespace FarmGame2D.Interactions
             FarmGuiSkin.DrawSolid(bar, new Color32(104, 105, 84, 255));
             var zoneWidth = bar.width * challenge.CurrentHitWindowSeconds * 2f
                             / FishingRhythmChallenge.BeatIntervalSeconds;
-            FarmGuiSkin.DrawSolid(new Rect(bar.center.x - zoneWidth * 0.5f, bar.y, zoneWidth, bar.height),
-                new Color32(113, 169, 117, 255));
-            var markerX = bar.x + bar.width * challenge.CursorPosition(elapsed);
+            var zoneColor = elapsed < centerFlashUntil ? new Color32(176, 221, 143, 255) : new Color32(113, 169, 117, 255);
+            FarmGuiSkin.DrawSolid(new Rect(bar.center.x - zoneWidth * 0.5f, bar.y, zoneWidth, bar.height), zoneColor);
+            var cursorPosition = centerFlashFrame == Time.frameCount ? 0.5f : challenge.CursorPosition(elapsed);
+            var markerX = bar.x + bar.width * cursorPosition;
             FarmGuiSkin.DrawSolid(new Rect(markerX - 5f, bar.y - 8f, 10f, bar.height + 16f),
                 new Color32(250, 228, 162, 255));
         }
@@ -196,20 +238,10 @@ namespace FarmGame2D.Interactions
             centeredStyle = new GUIStyle(bodyStyle) { fontSize = 20 };
         }
 
-        private static AudioClip CreateTick()
+        private static AudioClip CreateCue(GameAudioCue cue)
         {
-            const int sampleRate = 22050;
-            const float duration = 0.08f;
-            var length = Mathf.RoundToInt(sampleRate * duration);
-            var samples = new float[length];
-            for (var index = 0; index < length; index++)
-            {
-                var time = index / (float)sampleRate;
-                var envelope = 1f - time / duration;
-                samples[index] = Mathf.Sin(2f * Mathf.PI * 880f * time) * envelope * 0.25f;
-            }
-
-            var clip = AudioClip.Create("Fishing Rhythm Tick", length, 1, sampleRate, false);
+            var samples = ProceduralFarmAudio.GenerateCueSamples(cue);
+            var clip = AudioClip.Create(cue.ToString(), samples.Length, 1, ProceduralFarmAudio.SampleRate, false);
             clip.SetData(samples, 0);
             return clip;
         }

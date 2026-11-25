@@ -23,6 +23,12 @@ namespace FarmGame2D.Audio
                     Envelope(t, 0.48f, 5f) * (0.16f * Noise(i, 51) + 0.2f * Sine(240f + 520f * t, t))),
                 GameAudioCue.FishingCatch => Generate(sampleRate, 0.62f, (t, i) =>
                     Envelope(t, 0.62f, 6f) * (0.2f * Noise(i, 73) + 0.28f * Sine(t < 0.25f ? 520f : 780f, t))),
+                GameAudioCue.FishingRhythmWarning => Generate(sampleRate, 0.11f, (t, i) =>
+                    Envelope(t, 0.11f, 12f) * 0.3f * Sine(392f, t)),
+                GameAudioCue.FishingRhythmCenter => Generate(sampleRate, 0.075f, (t, i) =>
+                    Envelope(t, 0.075f, 20f) * 0.45f * Sine(880f, t)),
+                GameAudioCue.FishingRhythmHit => Generate(sampleRate, 0.16f, (t, i) =>
+                    Envelope(t, 0.16f, 8f) * 0.21f * (Sine(1046.5f, t) + Sine(1318.5f, t))),
                 GameAudioCue.WeddingChime => Generate(sampleRate, 1.6f, (t, i) =>
                     Envelope(t, 1.6f, 1.4f) * 0.18f *
                     (Sine(523.25f, t) + Sine(659.25f, t) + Sine(783.99f, t) + 0.5f * Sine(1046.5f, t))),

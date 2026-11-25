@@ -8,6 +8,9 @@ namespace FarmGame2D.Audio
         HarvestCrop,
         FishingCast,
         FishingCatch,
-        WeddingChime
+        WeddingChime,
+        FishingRhythmWarning,
+        FishingRhythmCenter,
+        FishingRhythmHit
     }
 }
