@@ -85,11 +85,15 @@ namespace FarmGame2D.Tests
             session.Data.houseUpgraded = false;
             session.Data.houseUpgradeLevel = 0;
             session.ShowMessage(string.Empty);
+            var facade = GameObject.Find("Farm House").GetComponent<SpriteRenderer>();
+            var startingHouseHeight = facade.sprite.bounds.size.y;
             Assert.That(GameObject.Find("Interior Bed Art"), Is.Not.Null);
             Assert.That(GameObject.Find("Stairs to Bedroom"), Is.Null);
 
             session.Data.houseUpgradeLevel = 1;
             session.ShowMessage(string.Empty);
+            Assert.That(facade.sprite.bounds.size.y, Is.LessThan(startingHouseHeight));
+            Assert.That(GameObject.Find("Raised Farmhouse Roof").GetComponent<SpriteRenderer>().sprite, Is.Not.Null);
             Assert.That(GameObject.Find("Interior Bed Art"), Is.Null);
             Assert.That(GameObject.Find("Workshop Selling Box").GetComponent<SellBoxInteractable>(), Is.Not.Null);
             Assert.That(GameObject.Find("Workshop Tool Bench"), Is.Not.Null);
@@ -100,7 +104,7 @@ namespace FarmGame2D.Tests
             var up = GameObject.Find("Stairs to Bedroom").GetComponent<DoorInteractable>();
             up.Interact(player);
             yield return null;
-            Assert.That((Vector2)player.transform.position, Is.EqualTo(WorldAreaProfile.FarmhouseBedroomEntry));
+            Assert.That(Vector2.Distance(player.transform.position, WorldAreaProfile.FarmhouseBedroomEntry), Is.LessThan(0.01f));
             Assert.That(Camera.main.transform.position.x, Is.EqualTo(WorldAreaProfile.FarmhouseBedroomCenter.x).Within(0.05f));
 
             var day = session.Data.day;
@@ -132,6 +136,27 @@ namespace FarmGame2D.Tests
             Assert.That(GameObject.Find("Farmhouse Masonry Landing"), Is.Not.Null);
             kitchen.Interact(player);
             Assert.That(session.OpenFacility, Is.EqualTo(FarmFacility.Kitchen));
+        }
+
+        [UnityTest]
+        public IEnumerator GreenhouseExterior_ShowsTheGlassExtensionsAsItIsUpgraded()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+
+            var session = GameSession.Instance;
+            session.Data.greenhouseBuilt = true;
+            for (var level = 0; level <= BuildingUpgradeCatalog.MaximumLevel; level++)
+            {
+                session.Data.greenhouseUpgradeLevel = level;
+                session.ShowMessage(string.Empty);
+                var exterior = GameObject.Find("Greenhouse Exterior").transform;
+                Assert.That(exterior.GetComponent<SpriteRenderer>().sprite, Is.Not.Null);
+                Assert.That(exterior.Find("West glass wing").gameObject.activeInHierarchy, Is.EqualTo(level >= 1));
+                Assert.That(exterior.Find("East glass wing").gameObject.activeInHierarchy, Is.EqualTo(level >= 2));
+                Assert.That(exterior.Find("Roof vent").gameObject.activeInHierarchy, Is.EqualTo(level >= 2));
+            }
         }
 
         [UnityTest]

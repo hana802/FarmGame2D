@@ -95,10 +95,10 @@ namespace FarmGame2D.World
             AddFacadeLayer("Raised Farmhouse Roof", FarmBuildingArt.UpperRoof, origin + Vector2.up * roofY, depth + 3);
 
             chimney = CreateBuildingDetail("Farmhouse Kitchen Chimney", FarmBuildingArt.Chimney,
-                origin + new Vector2(-1.33f, 3.23f + FarmBuildingArt.UpperStoryHeight), house);
+                origin + new Vector2(-1.33f, 3.85f + FarmBuildingArt.UpperStoryHeight), house);
             chimney.GetComponent<SpriteRenderer>().sortingOrder = depth + 4;
             kitchenWindow = CreateBuildingDetail("Farmhouse Kitchen Window", FarmBuildingArt.KitchenWindow,
-                origin + new Vector2(1.37f, 0.99f), house);
+                origin + new Vector2(1.375f, 0.6875f), house);
             kitchenWindow.GetComponent<SpriteRenderer>().sortingOrder = depth + 1;
         }
 

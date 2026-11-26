@@ -51,6 +51,8 @@ namespace FarmGame2D.Art
 
         public static Sprite GetSprite(WorldArtKind kind)
         {
+            if (kind == WorldArtKind.FarmHouse) return FarmBuildingArt.House;
+
             if (sprites.TryGetValue(kind, out var cached))
             {
                 return cached;
@@ -203,7 +205,6 @@ namespace FarmGame2D.Art
         {
             return kind switch
             {
-                WorldArtKind.FarmHouse => new("Art/World/farm_house_v1", new Rect(366f, 88f, 804f, 828f), 160f),
                 WorldArtKind.TownHallInterior => new("Art/World/town_hall_interior_v1",
                     new Rect(0, 0, 1672, 941), 112f, new Vector2(0.5f, 0.5f)),
                 WorldArtKind.TownHall => new("Art/World/town_hall_v1", new Rect(168f, 10f, 1200f, 1004f), 200f),
