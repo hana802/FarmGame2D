@@ -42,7 +42,8 @@ namespace FarmGame2D.Core
         PumpkinPie,
         BakedSweetPotato,
         TurnipSeed,
-        WheatBread
+        WheatBread,
+        GrilledFish
     }
 
     public enum FarmTool

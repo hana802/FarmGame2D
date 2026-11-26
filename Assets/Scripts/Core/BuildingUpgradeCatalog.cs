@@ -65,7 +65,11 @@ namespace FarmGame2D.Core
             new(GameItem.PotatoSoup, GameItem.Potato, GameItem.Milk, 123),
             new(GameItem.TomatoOmelet, GameItem.Egg, GameItem.Tomato, 103),
             new(GameItem.BakedSweetPotato, GameItem.SweetPotato, null, 82),
-            new(GameItem.WheatBread, GameItem.Wheat, GameItem.Egg, 99)
+            new(GameItem.WheatBread, GameItem.Wheat, GameItem.Egg, 99),
+            new(GameItem.StrawberryJam, GameItem.Strawberry, null, 85),
+            new(GameItem.RoastedCorn, GameItem.Corn, null, 92),
+            new(GameItem.PumpkinPie, GameItem.Pumpkin, GameItem.Egg, 123),
+            new(GameItem.GrilledFish, GameItem.RiverFish, null, 78)
         };
 
         public static BuildingUpgrade Get(FarmBuilding building, int level) =>

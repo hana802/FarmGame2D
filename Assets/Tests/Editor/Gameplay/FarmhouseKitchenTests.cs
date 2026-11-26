@@ -25,6 +25,10 @@ namespace FarmGame2D.Tests
         [TestCase(GameItem.TomatoOmelet, GameItem.Egg, GameItem.Tomato, 103)]
         [TestCase(GameItem.BakedSweetPotato, GameItem.SweetPotato, null, 82)]
         [TestCase(GameItem.WheatBread, GameItem.Wheat, GameItem.Egg, 99)]
+        [TestCase(GameItem.StrawberryJam, GameItem.Strawberry, null, 85)]
+        [TestCase(GameItem.RoastedCorn, GameItem.Corn, null, 92)]
+        [TestCase(GameItem.PumpkinPie, GameItem.Pumpkin, GameItem.Egg, 123)]
+        [TestCase(GameItem.GrilledFish, GameItem.RiverFish, null, 78)]
         public void Kitchen_CooksAndSellsOrGiftsEachRecipeInEverySeason(
             GameItem result, GameItem first, GameItem? second, int price)
         {

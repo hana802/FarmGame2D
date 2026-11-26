@@ -5,7 +5,9 @@ namespace FarmGame2D.UI
 {
     public sealed partial class PrototypeHud
     {
+        private const int KitchenRecipesPerPage = 4;
         private CookingRhythm cookingRhythm;
+        private int kitchenRecipePage;
 
         private void DrawFarmFacility(GameSession session)
         {
@@ -22,6 +24,7 @@ namespace FarmGame2D.UI
             if (ShopButton(new Rect(header.xMax - 94f, header.y + 12f, 76f, 38f), "닫기", ShopPaper, shopSecondary))
             {
                 cookingRhythm = null;
+                kitchenRecipePage = 0;
                 session.CloseFarmFacility();
                 return;
             }
@@ -29,7 +32,11 @@ namespace FarmGame2D.UI
             if (!kitchen) cookingRhythm = null;
             else UpdateCookingRhythm(session, panel);
             if (kitchen && cookingRhythm != null) DrawCookingRhythm(session, panel);
-            else if (kitchen) DrawKitchenRecipes(session, panel);
+            else if (kitchen)
+            {
+                DrawKitchenRecipePages(header);
+                DrawKitchenRecipes(session, panel);
+            }
             else
             {
                 DrawConstructionCard(session, FarmBuilding.House, new Rect(panel.x + 18f, panel.y + 81f, 394f, 292f));
@@ -86,13 +93,26 @@ namespace FarmGame2D.UI
         private void DrawFacilityCost(float x, float y, string label) =>
             GUI.Label(new Rect(x, y, 168f, 37f), label, shopSmall);
 
+        private void DrawKitchenRecipePages(Rect header)
+        {
+            var pageCount = (BuildingUpgradeCatalog.Recipes.Count + KitchenRecipesPerPage - 1) / KitchenRecipesPerPage;
+            var previous = new Rect(header.xMax - 277f, header.y + 12f, 58f, 38f);
+            var next = new Rect(header.xMax - 160f, previous.y, 58f, previous.height);
+            if (kitchenRecipePage > 0 && ShopButton(previous, "이전", ShopPaper, shopSecondary)) kitchenRecipePage--;
+            if (kitchenRecipePage < pageCount - 1 && ShopButton(next, "다음", ShopPaper, shopSecondary)) kitchenRecipePage++;
+            GUI.Label(new Rect(previous.xMax, previous.y, next.x - previous.xMax, previous.height),
+                $"{kitchenRecipePage + 1}/{pageCount}", shopLight);
+        }
+
         private void DrawKitchenRecipes(GameSession session, Rect panel)
         {
             var recipes = BuildingUpgradeCatalog.Recipes;
             var inventory = session.Data.inventory;
-            for (var index = 0; index < recipes.Count; index++)
+            var firstRecipe = kitchenRecipePage * KitchenRecipesPerPage;
+            var recipeCount = Mathf.Min(KitchenRecipesPerPage, recipes.Count - firstRecipe);
+            for (var index = 0; index < recipeCount; index++)
             {
-                var recipe = recipes[index];
+                var recipe = recipes[firstRecipe + index];
                 var card = new Rect(panel.x + 18f + index % 2 * 410f, panel.y + 81f + index / 2 * 147f, 394f, 133f);
                 ShopFill(card, ShopCard, 10f);
                 var icon = new Rect(card.x + 14f, card.y + 14f, 66f, 66f);

@@ -46,7 +46,8 @@ namespace FarmGame2D.Core
             { GameItem.RoastedCorn, "구운 옥수수" },
             { GameItem.PumpkinPie, "호박 파이" },
             { GameItem.BakedSweetPotato, "군고구마" },
-            { GameItem.WheatBread, "밀빵" }
+            { GameItem.WheatBread, "밀빵" },
+            { GameItem.GrilledFish, "생선구이" }
         };
 
         private static readonly Dictionary<GameItem, int> SellPrices = new()
@@ -62,10 +63,7 @@ namespace FarmGame2D.Core
             { GameItem.SeaBass, 45 },
             { GameItem.GoldenCarp, 120 },
             { GameItem.MarketBread, 25 },
-            { GameItem.HarborMackerel, 62 },
-            { GameItem.StrawberryJam, 54 },
-            { GameItem.RoastedCorn, 48 },
-            { GameItem.PumpkinPie, 76 }
+            { GameItem.HarborMackerel, 62 }
         };
 
         public static string GetLabel(GameItem item)

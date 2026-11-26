@@ -33,6 +33,7 @@ namespace FarmGame2D.Art
                 GameItem.PumpkinPie => (Omelet, 0x8a3e22, 0xe07a32, 0xf6d29a),
                 GameItem.BakedSweetPotato => (Bread, 0x6a341c, 0xc46a32, 0xf0b07a),
                 GameItem.HarborMackerel => (Fish, 0x334d62, 0x648697, 0xd0e2dc),
+                GameItem.GrilledFish => (Fish, 0x824d35, 0xc98847, 0xffdc91),
                 GameItem.Turnip => (Turnip, 0xc4a07a, 0xf3e2c4, 0x6e9a45),
                 GameItem.TurnipSeed => (TurnipSprout, 0x416c3f, 0x72a34c, 0xb6cf66),
                 _ => (null, 0, 0, 0)

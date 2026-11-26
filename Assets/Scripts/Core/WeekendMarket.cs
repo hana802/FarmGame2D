@@ -40,11 +40,13 @@ namespace FarmGame2D.Core
         {
             return season switch
             {
-                Season.Spring => new MarketOffer(GameItem.StrawberryJam, 80),
-                Season.Summer => new MarketOffer(GameItem.RoastedCorn, 72),
-                Season.Autumn => new MarketOffer(GameItem.PumpkinPie, 110),
+                Season.Spring => SeasonalRecipeOffer(GameItem.StrawberryJam),
+                Season.Summer => SeasonalRecipeOffer(GameItem.RoastedCorn),
+                Season.Autumn => SeasonalRecipeOffer(GameItem.PumpkinPie),
                 _ => new MarketOffer(GameItem.BakedSweetPotato, 92)
             };
         }
+
+        private static MarketOffer SeasonalRecipeOffer(GameItem item) => new(item, ItemCatalog.GetSellPrice(item) + 1);
     }
 }
